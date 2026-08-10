@@ -3,9 +3,15 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Bubble Reflex</title>
+    <title>Bubble Reflex - Reaction Game</title>
     <style>
-        * { box-sizing: border-box; user-select: none; }
+        /* ------------------------------
+               GLOBAL RESET & BODY STYLES
+            ------------------------------ */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
         body {
             margin: 0;
             min-height: 100vh;
@@ -16,14 +22,22 @@
             font-family: system-ui, -apple-system, sans-serif;
             color: #e2e8f0;
         }
+
+        /* ------------------------------
+               MAIN GAME CONTAINER
+            ------------------------------ */
         .game-container {
             width: 700px;
             max-width: 96%;
             background: #1e293b;
             border-radius: 24px;
             padding: 20px 24px 24px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
         }
+
+        /* ------------------------------
+               TOP HEADER: STATS & DIFFICULTY
+            ------------------------------ */
         .header {
             display: flex;
             justify-content: space-between;
@@ -32,17 +46,39 @@
             gap: 12px;
             margin-bottom: 14px;
         }
-        .stats {
+
+        /* The left stats (average time, etc.) */
+        .stats-left {
             display: flex;
             gap: 18px;
             font-size: 0.95rem;
             font-weight: 500;
         }
-        .stats span {
+        .stats-left span {
             background: #334155;
             padding: 6px 14px;
             border-radius: 40px;
         }
+
+        /* ------------------------------
+               THE PROGRESS COUNTER (0 / 20)
+            ------------------------------ */
+        .progress-counter {
+            font-size: 1.1rem;
+            font-weight: 700;
+            background: #1e293b;
+            padding: 4px 18px;
+            border-radius: 40px;
+            border: 1px solid #475569;
+            color: #94a3b8;
+            letter-spacing: 0.5px;
+        }
+        .progress-counter span {
+            color: #f1f5f9;
+            font-weight: 800;
+        }
+
+        /* Difficulty buttons */
         .controls {
             display: flex;
             gap: 8px;
@@ -59,8 +95,17 @@
             cursor: pointer;
             transition: 0.2s;
         }
-        .controls button:hover { background: #475569; }
-        .controls button.active { background: #3b82f6; color: white; }
+        .controls button:hover {
+            background: #475569;
+        }
+        .controls button.active {
+            background: #3b82f6;
+            color: white;
+        }
+
+        /* ------------------------------
+               THE PLAYING AREA (CANVAS)
+            ------------------------------ */
         .play-area {
             position: relative;
             height: 420px;
@@ -70,6 +115,10 @@
             margin: 10px 0 16px;
             border: 2px dashed #334155;
         }
+
+        /* ------------------------------
+               BUBBLE STYLES
+            ------------------------------ */
         .bubble {
             position: absolute;
             border-radius: 50%;
@@ -78,7 +127,13 @@
             transition: transform 0.05s;
             background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7);
         }
-        .bubble:hover { transform: scale(1.08); }
+        .bubble:hover {
+            transform: scale(1.08);
+        }
+
+        /* ------------------------------
+               STATUS MESSAGES (Start/Stop text)
+            ------------------------------ */
         .status-message {
             position: absolute;
             top: 50%;
@@ -90,26 +145,16 @@
             text-align: center;
             pointer-events: none;
         }
-        .action-btn {
-            width: 100%;
-            padding: 14px;
-            background: #3b82f6;
-            border: none;
-            border-radius: 40px;
-            color: white;
-            font-size: 1.1rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: 0.2s;
-            margin-top: 2px;
-        }
-        .action-btn:hover { background: #2563eb; }
-        .action-btn:disabled { opacity: 0.5; pointer-events: none; }
 
-        /* End-of-level summary overlay */
+        /* ------------------------------
+               END-OF-LEVEL SUMMARY OVERLAY
+            ------------------------------ */
         .summary-overlay {
             position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
             background: rgba(15, 23, 42, 0.92);
             display: flex;
             flex-direction: column;
@@ -147,244 +192,476 @@
             font-size: 1rem;
             cursor: pointer;
         }
-        .summary-overlay button:hover { background: #2563eb; }
-        .hidden { display: none; }
+        .summary-overlay button:hover {
+            background: #2563eb;
+        }
+
+        /* Utility class to hide elements */
+        .hidden {
+            display: none;
+        }
+
+        /* ------------------------------
+               START / STOP BUTTON
+            ------------------------------ */
+        .action-btn {
+            width: 100%;
+            padding: 14px;
+            background: #3b82f6;
+            border: none;
+            border-radius: 40px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 2px;
+        }
+        .action-btn:hover {
+            background: #2563eb;
+        }
+        .action-btn:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
 
-<div class="game-container">
-    <div class="header">
-        <div class="stats">
-            <span>🎯 <span id="popCount">0</span></span>
-            <span>⚡ <span id="liveAvg">—</span>ms</span>
+    <!-- =========================================================
+    MAIN GAME HTML STRUCTURE
+    ========================================================= -->
+    <div class="game-container">
+
+        <!-- Header: Stats, Counter, Difficulty Buttons -->
+        <div class="header">
+            <!-- Left side stats -->
+            <div class="stats-left">
+                <span>⚡ <span id="liveAvg">—</span>ms</span>
+                <span>🎯 <span id="popCount">0</span></span>
+            </div>
+
+            <!-- Center: Progress counter (e.g. 0 / 20) -->
+            <div class="progress-counter">
+                Popped: <span id="progressCurrent">0</span> / <span id="progressTotal">20</span>
+            </div>
+
+            <!-- Right side: Difficulty buttons -->
+            <div class="controls" id="difficultyControls">
+                <button data-level="easy" class="active">Easy</button>
+                <button data-level="medium">Medium</button>
+                <button data-level="hard">Hard</button>
+                <button data-level="insane">Insane</button>
+            </div>
         </div>
-        <div class="controls" id="difficultyControls">
-            <button data-level="easy" class="active">Easy</button>
-            <button data-level="medium">Medium</button>
-            <button data-level="hard">Hard</button>
+
+        <!-- The game board -->
+        <div class="play-area" id="playArea">
+            <div class="status-message" id="statusMsg">Press START to begin</div>
+
+            <!-- Summary overlay (hidden until level ends) -->
+            <div class="summary-overlay hidden" id="summaryOverlay">
+                <h2>⏱️ Time's Up!</h2>
+                <p>You popped <strong id="finalPops">0</strong> out of <strong id="finalTotal">20</strong> bubbles!</p>
+                <p>Average reaction time:</p>
+                <div class="big-number" id="finalAvg">—</div>
+                <p style="font-size:0.9rem; color:#94a3b8;">milliseconds per bubble</p>
+                <p style="font-size:0.9rem; color:#94a3b8;">Missed: <strong id="finalMissed">0</strong> bubbles</p>
+                <button id="playAgainBtn">Play Again</button>
+            </div>
         </div>
+
+        <!-- Start/Stop button -->
+        <button class="action-btn" id="startBtn">▶ START</button>
     </div>
 
-    <div class="play-area" id="playArea">
-        <div class="status-message" id="statusMsg">Press START to begin</div>
+    <!-- =========================================================
+    JAVASCRIPT GAME LOGIC
+    ========================================================= -->
+    <script>
+        // Wrap everything in an IIFE (Immediately Invoked Function Expression)
+        // so we don't pollute the global namespace.
+        (function() {
 
-        <!-- End-of-level summary (hidden by default) -->
-        <div class="summary-overlay hidden" id="summaryOverlay">
-            <h2>🎉 Level Complete!</h2>
-            <p>Bubbles popped: <strong id="finalPops">0</strong></p>
-            <p>Average reaction time:</p>
-            <div class="big-number" id="finalAvg">—</div>
-            <p style="font-size:0.9rem; color:#94a3b8;">milliseconds per bubble</p>
-            <button id="playAgainBtn">Play Again</button>
-        </div>
-    </div>
+            // ---------------------------------------------------------
+            // 1. GRAB ALL DOM ELEMENTS WE NEED
+            // ---------------------------------------------------------
+            const playArea = document.getElementById('playArea');
+            const statusMsg = document.getElementById('statusMsg');
+            const startBtn = document.getElementById('startBtn');
+            const popCountSpan = document.getElementById('popCount');
+            const liveAvgSpan = document.getElementById('liveAvg');
+            const progressCurrent = document.getElementById('progressCurrent');
+            const progressTotal = document.getElementById('progressTotal');
 
-    <button class="action-btn" id="startBtn">▶ START</button>
-</div>
+            const summaryOverlay = document.getElementById('summaryOverlay');
+            const finalPopsSpan = document.getElementById('finalPops');
+            const finalTotalSpan = document.getElementById('finalTotal');
+            const finalAvgSpan = document.getElementById('finalAvg');
+            const finalMissedSpan = document.getElementById('finalMissed');
+            const playAgainBtn = document.getElementById('playAgainBtn');
 
-<script>
-    (function() {
-        const playArea = document.getElementById('playArea');
-        const statusMsg = document.getElementById('statusMsg');
-        const startBtn = document.getElementById('startBtn');
-        const popCountSpan = document.getElementById('popCount');
-        const liveAvgSpan = document.getElementById('liveAvg');
+            const diffBtns = document.querySelectorAll('#difficultyControls button');
 
-        const summaryOverlay = document.getElementById('summaryOverlay');
-        const finalPopsSpan = document.getElementById('finalPops');
-        const finalAvgSpan = document.getElementById('finalAvg');
-        const playAgainBtn = document.getElementById('playAgainBtn');
+            // ---------------------------------------------------------
+            // 2. GAME STATE VARIABLES
+            // ---------------------------------------------------------
+            let isRunning = false; // Is the game currently active?
+            let bubbles = []; // Array to keep track of all active bubble DOM elements
+            let spawnTimers = []; // Array to store all active setTimeout IDs
 
-        const diffBtns = document.querySelectorAll('#difficultyControls button');
+            let hits = 0; // Total bubbles popped this round
+            let totalReaction = 0; // Sum of all reaction times in milliseconds
+            let totalBubblesGenerated = 0; // How many bubbles have been spawned so far
+            let targetPops = 20; // MAX bubbles to generate for this difficulty
+            let currentDifficulty = 'easy';
 
-        // -------- STATE --------
-        let isRunning = false;
-        let bubbles = [];
-        let spawnTimers = [];
-        let hits = 0;
-        let totalReaction = 0; // sum of all reaction times in ms
-        let currentDifficulty = 'easy';
+            // ---------------------------------------------------------
+            // 3. DIFFICULTY CONFIGURATIONS
+            // ---------------------------------------------------------
+            // Each difficulty defines:
+            //   - count: How many bubbles appear at the same time
+            //   - size:  Diameter of each bubble in pixels
+            //   - minDelay / maxDelay: Random interval between spawns (milliseconds)
+            //   - targetPops: MAX number of bubbles to generate
+            //   - lifetime: How many milliseconds bubbles stay on screen before disappearing
+            const DIFFICULTY = {
+                easy: {
+                    count: 1,
+                    size: 56,
+                    minDelay: 1400,
+                    maxDelay: 2200,
+                    targetPops: 20,
+                    lifetime: 5000 // 5 seconds
+                },
+                medium: {
+                    count: 2,
+                    size: 44,
+                    minDelay: 800,
+                    maxDelay: 1400,
+                    targetPops: 50,
+                    lifetime: 3000 // 3 seconds
+                },
+                hard: {
+                    count: 3,
+                    size: 38,
+                    minDelay: 600,
+                    maxDelay: 1000,
+                    targetPops: 70,
+                    lifetime: 2000 // 2 seconds
+                },
+                insane: {
+                    count: 5,
+                    size: 34,
+                    minDelay: 400,
+                    maxDelay: 900,
+                    targetPops: 100,
+                    lifetime: 2000 // 2 seconds
+                }
+            };
 
-        // Difficulty configs: bubble count, size (px), spawn min/max delay (ms)
-        const DIFFICULTY = {
-            easy:   { count: 1,  size: 56, minDelay: 1400, maxDelay: 2200 },
-            medium: { count: 2,  size: 44, minDelay: 800,  maxDelay: 1400 },
-            hard:   { count: 5,  size: 34, minDelay: 400,  maxDelay: 900 }
-        };
+            // ---------------------------------------------------------
+            // 4. HELPER FUNCTIONS
+            // ---------------------------------------------------------
 
-        // -------- HELPERS --------
-        function getRandomInt(min, max) {
-            return Math.floor(Math.random() * (max - min + 1)) + min;
-        }
+            /** Returns a random integer between min and max (inclusive) */
+            function getRandomInt(min, max) {
+                return Math.floor(Math.random() * (max - min + 1)) + min;
+            }
 
-        function getRandomPosition(size) {
-            const areaRect = playArea.getBoundingClientRect();
-            const maxX = areaRect.width - size;
-            const maxY = areaRect.height - size;
-            const x = Math.max(0, Math.min(maxX, Math.random() * maxX));
-            const y = Math.max(0, Math.min(maxY, Math.random() * maxY));
-            return { x, y };
-        }
+            /** Returns a random (x, y) position within the play area, 
+             *  ensuring the bubble stays fully inside. */
+            function getRandomPosition(size) {
+                const areaRect = playArea.getBoundingClientRect();
+                const maxX = areaRect.width - size;
+                const maxY = areaRect.height - size;
+                const x = Math.max(0, Math.min(maxX, Math.random() * maxX));
+                const y = Math.max(0, Math.min(maxY, Math.random() * maxY));
+                return { x, y };
+            }
 
-        function updateStatsUI() {
-            const avg = hits > 0 ? Math.round(totalReaction / hits) : null;
-            liveAvgSpan.textContent = avg !== null ? avg : '—';
-            popCountSpan.textContent = hits;
-        }
+            /** Updates the live stats and the progress counter on the UI */
+            function updateStatsUI() {
+                // Calculate average reaction time
+                const avg = hits > 0 ? Math.round(totalReaction / hits) : null;
+                liveAvgSpan.textContent = avg !== null ? avg : '—';
+                popCountSpan.textContent = hits;
 
-        // -------- SPAWN A SINGLE BUBBLE --------
-        function spawnBubble() {
-            if (!isRunning) return;
+                // Update the "0 / 20" progress counter
+                progressCurrent.textContent = hits;
+                progressTotal.textContent = targetPops;
+            }
 
-            const config = DIFFICULTY[currentDifficulty];
-            const size = config.size;
+            // ---------------------------------------------------------
+            // 5. SPAWN A SINGLE BUBBLE
+            // ---------------------------------------------------------
 
-            const pos = getRandomPosition(size);
-            const el = document.createElement('div');
-            el.className = 'bubble';
-            el.style.width = size + 'px';
-            el.style.height = size + 'px';
-            el.style.left = pos.x + 'px';
-            el.style.top = pos.y + 'px';
-            playArea.appendChild(el);
-            const spawnTime = performance.now();
-
-            // Click handler
-            el.addEventListener('click', function onClick(e) {
-                e.stopPropagation();
+            /** Creates one bubble at a random position and attaches a click handler */
+            function spawnBubble() {
+                // If the game has stopped, don't spawn anything new
                 if (!isRunning) return;
 
-                const reaction = performance.now() - spawnTime;
-                totalReaction += reaction;
-                hits++;
-                updateStatsUI();
+                // Check if we've reached the maximum number of bubbles for this difficulty
+                if (totalBubblesGenerated >= targetPops) {
+                    // No more bubbles to generate, check if all bubbles have been removed
+                    if (bubbles.length === 0) {
+                        // All bubbles have either been popped or expired
+                        showSummary();
+                    }
+                    return;
+                }
 
-                el.remove();
-                // Remove from tracking array
-                const idx = bubbles.indexOf(el);
-                if (idx > -1) bubbles.splice(idx, 1);
-            });
+                const config = DIFFICULTY[currentDifficulty];
+                const size = config.size;
+                const lifetime = config.lifetime;
 
-            bubbles.push(el);
+                // Increment the counter of total bubbles generated
+                totalBubblesGenerated++;
 
-            // Auto-remove after 2.5 seconds (so they don't clutter)
-            setTimeout(() => {
-                if (el.parentNode) {
+                // Pick a random position
+                const pos = getRandomPosition(size);
+
+                // Create the bubble DOM element
+                const el = document.createElement('div');
+                el.className = 'bubble';
+                el.style.width = size + 'px';
+                el.style.height = size + 'px';
+                el.style.left = pos.x + 'px';
+                el.style.top = pos.y + 'px';
+                playArea.appendChild(el);
+
+                // Record the exact time this bubble was spawned
+                const spawnTime = performance.now();
+
+                // -----------------------------------------------------
+                // CLICK HANDLER FOR THIS BUBBLE
+                // -----------------------------------------------------
+                el.addEventListener('click', function onClick(e) {
+                    e.stopPropagation();
+                    if (!isRunning) return;
+
+                    // Calculate reaction time in milliseconds
+                    const reaction = performance.now() - spawnTime;
+                    totalReaction += reaction;
+                    hits++;
+
+                    // Update the UI numbers
+                    updateStatsUI();
+
+                    // Remove this bubble from the screen
                     el.remove();
+
+                    // Remove from our tracking array
                     const idx = bubbles.indexOf(el);
                     if (idx > -1) bubbles.splice(idx, 1);
-                }
-            }, 2500);
-        }
 
-        // -------- SCHEDULE SPAWNS --------
-        function scheduleSpawns() {
-            if (!isRunning) return;
+                    // Check if we've generated all bubbles and all are gone
+                    if (totalBubblesGenerated >= targetPops && bubbles.length === 0) {
+                        showSummary();
+                    }
+                });
 
-            // Clear old timers
-            spawnTimers.forEach(t => clearTimeout(t));
-            spawnTimers = [];
+                // Add this bubble to our tracking array
+                bubbles.push(el);
 
-            const config = DIFFICULTY[currentDifficulty];
-            const count = config.count;
-
-            // Spawn each bubble with a staggered random delay
-            for (let i = 0; i < count; i++) {
-                const delay = getRandomInt(config.minDelay, config.maxDelay);
-                const timer = setTimeout(() => {
-                    spawnBubble();
-                }, delay + (i * 150)); // stagger by 150ms between each bubble
-                spawnTimers.push(timer);
+                // -----------------------------------------------------
+                // AUTO-REMOVE BUBBLE AFTER ITS LIFETIME
+                // -----------------------------------------------------
+                setTimeout(() => {
+                    if (el.parentNode) {
+                        el.remove();
+                        const idx = bubbles.indexOf(el);
+                        if (idx > -1) bubbles.splice(idx, 1);
+                        
+                        // Check if we've generated all bubbles and all are gone
+                        if (totalBubblesGenerated >= targetPops && bubbles.length === 0) {
+                            showSummary();
+                        }
+                    }
+                }, lifetime);
             }
 
-            // Reschedule the whole wave
-            const nextWaveDelay = getRandomInt(config.minDelay, config.maxDelay) + 500;
-            const waveTimer = setTimeout(() => {
-                scheduleSpawns();
-            }, nextWaveDelay);
-            spawnTimers.push(waveTimer);
-        }
+            // ---------------------------------------------------------
+            // 6. SCHEDULE THE SPAWN WAVES
+            // ---------------------------------------------------------
 
-        // -------- START / STOP --------
-        function startGame() {
-            if (isRunning) return;
-            // Hide any old summary
-            summaryOverlay.classList.add('hidden');
+            /** Creates staggered spawn timers based on the current difficulty */
+            function scheduleSpawns() {
+                if (!isRunning) return;
 
-            isRunning = true;
-            startBtn.textContent = '⏹ STOP';
-            statusMsg.textContent = 'Click the bubbles!';
-            hits = 0;
-            totalReaction = 0;
-            updateStatsUI();
-            scheduleSpawns();
-        }
+                // Clear any previously scheduled timers
+                spawnTimers.forEach(t => clearTimeout(t));
+                spawnTimers = [];
 
-        function stopGame() {
-            if (!isRunning) return;
-            isRunning = false;
+                const config = DIFFICULTY[currentDifficulty];
+                const count = config.count;
 
-            // Clear all timers
-            spawnTimers.forEach(t => clearTimeout(t));
-            spawnTimers = [];
+                // Check if we've reached the maximum bubbles
+                if (totalBubblesGenerated >= targetPops) {
+                    // Check if all bubbles are gone
+                    if (bubbles.length === 0) {
+                        showSummary();
+                    }
+                    return;
+                }
 
-            // Remove all bubbles
-            bubbles.forEach(b => b.remove());
-            bubbles = [];
+                // Calculate how many bubbles we can still spawn in this wave
+                const remaining = targetPops - totalBubblesGenerated;
+                const actualCount = Math.min(count, remaining);
 
-            startBtn.textContent = '▶ START';
-            statusMsg.textContent = 'Level stopped.';
-        }
+                // Spawn each bubble with a staggered random delay
+                for (let i = 0; i < actualCount; i++) {
+                    const delay = getRandomInt(config.minDelay, config.maxDelay);
+                    const timer = setTimeout(() => {
+                        spawnBubble();
+                    }, delay + (i * 150)); // Stagger by 150ms between bubbles
+                    spawnTimers.push(timer);
+                }
 
-        // -------- SHOW END SUMMARY --------
-        function showSummary() {
-            stopGame();
+                // Only schedule the next wave if we still have bubbles to generate
+                if (totalBubblesGenerated < targetPops) {
+                    const nextWaveDelay = getRandomInt(config.minDelay, config.maxDelay) + 500;
+                    const waveTimer = setTimeout(() => {
+                        scheduleSpawns();
+                    }, nextWaveDelay);
+                    spawnTimers.push(waveTimer);
+                }
+            }
 
-            const avg = hits > 0 ? Math.round(totalReaction / hits) : 0;
-            finalPopsSpan.textContent = hits;
-            finalAvgSpan.textContent = avg;
+            // ---------------------------------------------------------
+            // 7. START / STOP GAME
+            // ---------------------------------------------------------
 
-            summaryOverlay.classList.remove('hidden');
-        }
+            /** Begins a new game round */
+            function startGame() {
+                if (isRunning) return;
 
-        // -------- DIFFICULTY SWITCH --------
-        diffBtns.forEach(btn => {
-            btn.addEventListener('click', function() {
-                if (isRunning) stopGame();
-                diffBtns.forEach(b => b.classList.remove('active'));
-                this.classList.add('active');
-                currentDifficulty = this.dataset.level;
+                // Hide any old summary overlay
+                summaryOverlay.classList.add('hidden');
+
+                // Reset all stats
+                isRunning = true;
                 hits = 0;
                 totalReaction = 0;
+                totalBubblesGenerated = 0;
                 updateStatsUI();
-                statusMsg.textContent = `Difficulty: ${currentDifficulty.toUpperCase()} — Press START`;
-                summaryOverlay.classList.add('hidden');
-            });
-        });
 
-        // -------- START / STOP BUTTON --------
-        startBtn.addEventListener('click', function() {
-            if (isRunning) {
-                showSummary(); // End the level and show summary
-            } else {
-                startGame();
+                // Update button and status text
+                startBtn.textContent = '⏹ STOP';
+                statusMsg.textContent = 'Click the bubbles!';
+
+                // Start spawning bubbles
+                scheduleSpawns();
             }
-        });
 
-        // -------- PLAY AGAIN --------
-        playAgainBtn.addEventListener('click', function() {
-            summaryOverlay.classList.add('hidden');
-            startGame();
-        });
+            /** Stops the game immediately (used when user clicks STOP) */
+            function stopGame() {
+                if (!isRunning) return;
+                isRunning = false;
 
-        // -------- INIT --------
-        document.querySelector('#difficultyControls button[data-level="easy"]').classList.add('active');
-        currentDifficulty = 'easy';
-        updateStatsUI();
-        statusMsg.textContent = 'Press START to begin';
-    })();
-</script>
+                // Kill all spawn timers
+                spawnTimers.forEach(t => clearTimeout(t));
+                spawnTimers = [];
+
+                // Remove all existing bubbles from the screen
+                bubbles.forEach(b => b.remove());
+                bubbles = [];
+
+                startBtn.textContent = '▶ START';
+                statusMsg.textContent = 'Level stopped.';
+            }
+
+            // ---------------------------------------------------------
+            // 8. END-OF-LEVEL SUMMARY
+            // ---------------------------------------------------------
+
+            /** Shows the summary overlay with final stats */
+            function showSummary() {
+                // Stop the game logic (but don't reset stats yet)
+                if (isRunning) stopGame();
+
+                const avg = hits > 0 ? Math.round(totalReaction / hits) : 0;
+                const missed = targetPops - hits;
+                
+                finalPopsSpan.textContent = hits;
+                finalTotalSpan.textContent = targetPops;
+                finalAvgSpan.textContent = avg;
+                finalMissedSpan.textContent = missed;
+
+                summaryOverlay.classList.remove('hidden');
+                statusMsg.textContent = 'Game over! Check your stats below.';
+            }
+
+            // ---------------------------------------------------------
+            // 9. DIFFICULTY SWITCHING
+            // ---------------------------------------------------------
+
+            diffBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // If game is running, stop it first
+                    if (isRunning) stopGame();
+
+                    // Update active button styling
+                    diffBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+
+                    // Set new difficulty and update target pops
+                    currentDifficulty = this.dataset.level;
+                    targetPops = DIFFICULTY[currentDifficulty].targetPops;
+
+                    // Reset stats and UI
+                    hits = 0;
+                    totalReaction = 0;
+                    totalBubblesGenerated = 0;
+                    updateStatsUI();
+
+                    // Hide any open summary
+                    summaryOverlay.classList.add('hidden');
+
+                    statusMsg.textContent =
+                        `Difficulty: ${currentDifficulty.toUpperCase()} — ${targetPops} bubbles total — Press START`;
+                });
+            });
+
+            // ---------------------------------------------------------
+            // 10. START / STOP BUTTON CLICK HANDLER
+            // ---------------------------------------------------------
+
+            startBtn.addEventListener('click', function() {
+                if (isRunning) {
+                    // If the game is running, clicking STOP ends the round
+                    showSummary();
+                } else {
+                    // If the game is stopped, clicking START begins a new round
+                    startGame();
+                }
+            });
+
+            // ---------------------------------------------------------
+            // 11. PLAY AGAIN BUTTON (from summary)
+            // ---------------------------------------------------------
+
+            playAgainBtn.addEventListener('click', function() {
+                summaryOverlay.classList.add('hidden');
+                startGame();
+            });
+
+            // ---------------------------------------------------------
+            // 12. INITIAL SETUP ON PAGE LOAD
+            // ---------------------------------------------------------
+
+            // Set default difficulty to Easy
+            document.querySelector('#difficultyControls button[data-level="easy"]')
+                .classList.add('active');
+            currentDifficulty = 'easy';
+            targetPops = DIFFICULTY.easy.targetPops;
+
+            // Update the UI numbers
+            updateStatsUI();
+            statusMsg.textContent = 'Press START to begin';
+
+        })(); // End of IIFE
+    </script>
 
 </body>
 </html>

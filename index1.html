@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bubble Reflex</title>
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #0b1120;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #e2e8f0;
+        }
+        .game-container {
+            width: 700px;
+            max-width: 96%;
+            background: #1e293b;
+            border-radius: 24px;
+            padding: 20px 24px 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .stats {
+            display: flex;
+            gap: 18px;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        .stats span {
+            background: #334155;
+            padding: 6px 14px;
+            border-radius: 40px;
+        }
+        .controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .controls button {
+            background: #334155;
+            border: none;
+            color: #e2e8f0;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .controls button:hover { background: #475569; }
+        .controls button.active { background: #3b82f6; color: white; }
+        .play-area {
+            position: relative;
+            height: 420px;
+            background: #0f172a;
+            border-radius: 20px;
+            overflow: hidden;
+            margin: 10px 0 16px;
+            border: 2px dashed #334155;
+        }
+        .bubble {
+            position: absolute;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+            transition: transform 0.05s;
+            background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7);
+        }
+        .bubble:hover { transform: scale(1.08); }
+        .status-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.4rem;
+            font-weight: 500;
+            color: #94a3b8;
+            text-align: center;
+            pointer-events: none;
+        }
+        .action-btn {
+            width: 100%;
+            padding: 14px;
+            background: #3b82f6;
+            border: none;
+            border-radius: 40px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 2px;
+        }
+        .action-btn:hover { background: #2563eb; }
+        .action-btn:disabled { opacity: 0.5; pointer-events: none; }
+
+        /* End-of-level summary overlay */
+        .summary-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(15, 23, 42, 0.92);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            pointer-events: auto;
+        }
+        .summary-overlay h2 {
+            font-size: 2rem;
+            margin: 0 0 6px 0;
+            color: #f1f5f9;
+        }
+        .summary-overlay p {
+            font-size: 1.2rem;
+            margin: 6px 0;
+            color: #cbd5e1;
+        }
+        .summary-overlay .big-number {
+            font-size: 3.2rem;
+            font-weight: 800;
+            color: #60a5fa;
+            margin: 10px 0;
+        }
+        .summary-overlay button {
+            margin-top: 20px;
+            padding: 12px 40px;
+            background: #3b82f6;
+            border: none;
+            border-radius: 40px;
+            color: white;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .summary-overlay button:hover { background: #2563eb; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="header">
+        <div class="stats">
+            <span>🎯 <span id="popCount">0</span></span>
+            <span>⚡ <span id="liveAvg">—</span>ms</span>
+        </div>
+        <div class="controls" id="difficultyControls">
+            <button data-level="easy" class="active">Easy</button>
+            <button data-level="medium">Medium</button>
+            <button data-level="hard">Hard</button>
+        </div>
+    </div>
+
+    <div class="play-area" id="playArea">
+        <div class="status-message" id="statusMsg">Press START to begin</div>
+
+        <!-- End-of-level summary (hidden by default) -->
+        <div class="summary-overlay hidden" id="summaryOverlay">
+            <h2>🎉 Level Complete!</h2>
+            <p>Bubbles popped: <strong id="finalPops">0</strong></p>
+            <p>Average reaction time:</p>
+            <div class="big-number" id="finalAvg">—</div>
+            <p style="font-size:0.9rem; color:#94a3b8;">milliseconds per bubble</p>
+            <button id="playAgainBtn">Play Again</button>
+        </div>
+    </div>
+
+    <button class="action-btn" id="startBtn">▶ START</button>
+</div>
+
+<script>
+    (function() {
+        const playArea = document.getElementById('playArea');
+        const statusMsg = document.getElementById('statusMsg');
+        const startBtn = document.getElementById('startBtn');
+        const popCountSpan = document.getElementById('popCount');
+        const liveAvgSpan = document.getElementById('liveAvg');
+
+        const summaryOverlay = document.getElementById('summaryOverlay');
+        const finalPopsSpan = document.getElementById('finalPops');
+        const finalAvgSpan = document.getElementById('finalAvg');
+        const playAgainBtn = document.getElementById('playAgainBtn');
+
+        const diffBtns = document.querySelectorAll('#difficultyControls button');
+
+        // -------- STATE --------
+        let isRunning = false;
+        let bubbles = [];
+        let spawnTimers = [];
+        let hits = 0;
+        let totalReaction = 0; // sum of all reaction times in ms
+        let currentDifficulty = 'easy';
+
+        // Difficulty configs: bubble count, size (px), spawn min/max delay (ms)
+        const DIFFICULTY = {
+            easy:   { count: 1,  size: 56, minDelay: 1400, maxDelay: 2200 },
+            medium: { count: 2,  size: 44, minDelay: 800,  maxDelay: 1400 },
+            hard:   { count: 5,  size: 34, minDelay: 400,  maxDelay: 900 }
+        };
+
+        // -------- HELPERS --------
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function getRandomPosition(size) {
+            const areaRect = playArea.getBoundingClientRect();
+            const maxX = areaRect.width - size;
+            const maxY = areaRect.height - size;
+            const x = Math.max(0, Math.min(maxX, Math.random() * maxX));
+            const y = Math.max(0, Math.min(maxY, Math.random() * maxY));
+            return { x, y };
+        }
+
+        function updateStatsUI() {
+            const avg = hits > 0 ? Math.round(totalReaction / hits) : null;
+            liveAvgSpan.textContent = avg !== null ? avg : '—';
+            popCountSpan.textContent = hits;
+        }
+
+        // -------- SPAWN A SINGLE BUBBLE --------
+        function spawnBubble() {
+            if (!isRunning) return;
+
+            const config = DIFFICULTY[currentDifficulty];
+            const size = config.size;
+
+            const pos = getRandomPosition(size);
+            const el = document.createElement('div');
+            el.className = 'bubble';
+            el.style.width = size + 'px';
+            el.style.height = size + 'px';
+            el.style.left = pos.x + 'px';
+            el.style.top = pos.y + 'px';
+            playArea.appendChild(el);
+            const spawnTime = performance.now();
+
+            // Click handler
+            el.addEventListener('click', function onClick(e) {
+                e.stopPropagation();
+                if (!isRunning) return;
+
+                const reaction = performance.now() - spawnTime;
+                totalReaction += reaction;
+                hits++;
+                updateStatsUI();
+
+                el.remove();
+                // Remove from tracking array
+                const idx = bubbles.indexOf(el);
+                if (idx > -1) bubbles.splice(idx, 1);
+            });
+
+            bubbles.push(el);
+
+            // Auto-remove after 2.5 seconds (so they don't clutter)
+            setTimeout(() => {
+                if (el.parentNode) {
+                    el.remove();
+                    const idx = bubbles.indexOf(el);
+                    if (idx > -1) bubbles.splice(idx, 1);
+                }
+            }, 2500);
+        }
+
+        // -------- SCHEDULE SPAWNS --------
+        function scheduleSpawns() {
+            if (!isRunning) return;
+
+            // Clear old timers
+            spawnTimers.forEach(t => clearTimeout(t));
+            spawnTimers = [];
+
+            const config = DIFFICULTY[currentDifficulty];
+            const count = config.count;
+
+            // Spawn each bubble with a staggered random delay
+            for (let i = 0; i < count; i++) {
+                const delay = getRandomInt(config.minDelay, config.maxDelay);
+                const timer = setTimeout(() => {
+                    spawnBubble();
+                }, delay + (i * 150)); // stagger by 150ms between each bubble
+                spawnTimers.push(timer);
+            }
+
+            // Reschedule the whole wave
+            const nextWaveDelay = getRandomInt(config.minDelay, config.maxDelay) + 500;
+            const waveTimer = setTimeout(() => {
+                scheduleSpawns();
+            }, nextWaveDelay);
+            spawnTimers.push(waveTimer);
+        }
+
+        // -------- START / STOP --------
+        function startGame() {
+            if (isRunning) return;
+            // Hide any old summary
+            summaryOverlay.classList.add('hidden');
+
+            isRunning = true;
+            startBtn.textContent = '⏹ STOP';
+            statusMsg.textContent = 'Click the bubbles!';
+            hits = 0;
+            totalReaction = 0;
+            updateStatsUI();
+            scheduleSpawns();
+        }
+
+        function stopGame() {
+            if (!isRunning) return;
+            isRunning = false;
+
+            // Clear all timers
+            spawnTimers.forEach(t => clearTimeout(t));
+            spawnTimers = [];
+
+            // Remove all bubbles
+            bubbles.forEach(b => b.remove());
+            bubbles = [];
+
+            startBtn.textContent = '▶ START';
+            statusMsg.textContent = 'Level stopped.';
+        }
+
+        // -------- SHOW END SUMMARY --------
+        function showSummary() {
+            stopGame();
+
+            const avg = hits > 0 ? Math.round(totalReaction / hits) : 0;
+            finalPopsSpan.textContent = hits;
+            finalAvgSpan.textContent = avg;
+
+            summaryOverlay.classList.remove('hidden');
+        }
+
+        // -------- DIFFICULTY SWITCH --------
+        diffBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                if (isRunning) stopGame();
+                diffBtns.forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                currentDifficulty = this.dataset.level;
+                hits = 0;
+                totalReaction = 0;
+                updateStatsUI();
+                statusMsg.textContent = `Difficulty: ${currentDifficulty.toUpperCase()} — Press START`;
+                summaryOverlay.classList.add('hidden');
+            });
+        });
+
+        // -------- START / STOP BUTTON --------
+        startBtn.addEventListener('click', function() {
+            if (isRunning) {
+                showSummary(); // End the level and show summary
+            } else {
+                startGame();
+            }
+        });
+
+        // -------- PLAY AGAIN --------
+        playAgainBtn.addEventListener('click', function() {
+            summaryOverlay.classList.add('hidden');
+            startGame();
+        });
+
+        // -------- INIT --------
+        document.querySelector('#difficultyControls button[data-level="easy"]').classList.add('active');
+        currentDifficulty = 'easy';
+        updateStatsUI();
+        statusMsg.textContent = 'Press START to begin';
+    })();
+</script>
+
+</body>
+</html>
