@@ -4,7 +4,7 @@ A fast-paced reaction testing game where you click bubbles as quickly as they ap
 
 ## 🎮 Play Now
 
-**[Click here to play the game!](https://physikz2.github.io/Reaction-Clicker-Game)**
+**[Click here to play the game! ](https://physikz2.github.io/Reaction-Clicker-Game)**
 
 ## 📋 Game Overview
 
